@@ -15,6 +15,11 @@
     --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   }
   #app-screen, #admin-screen { padding-bottom: var(--sab); }
+  /* פס אדום קבוע מתחת לשורת המצב - נשאר גם כשהכותרת נעלמת בגלילה */
+  #status-bar-bg {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--sat); z-index: 11;
+    background: linear-gradient(90deg,#c0392b,#ab3122);
+  }
   body {
     margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
     background: #f4f5f7; color: #222; direction: rtl;
@@ -32,7 +37,10 @@
     background: linear-gradient(135deg,#c0392b,#96281b); color: #fff; padding: 16px;
     padding-top: calc(16px + var(--sat));
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    position: sticky; top: 0; z-index: 10; transition: transform .25s ease;
   }
+  /* גלילה למטה מסתירה את הכותרת (כמו בכרום), גלילה למעלה מחזירה אותה */
+  header.scroll-hidden { transform: translateY(calc(-100% + var(--sat))); }
   header .title { font-size: 18px; font-weight: 700; }
   header .user { font-size: 12px; opacity: .9; }
   header button { background: rgba(255,255,255,.15); border: none; color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
@@ -102,6 +110,7 @@
 </style>
 </head>
 <body>
+<div id="status-bar-bg"></div>
 
 <div id="login-screen">
   <div class="logo">🔔</div>
@@ -113,7 +122,7 @@
 <div id="app-screen" style="display:none">
   <header>
     <div>
-      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-29</span></div>
+      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-29b</span></div>
       <div class="user" id="user-name"></div>
     </div>
     <div style="display:flex; gap:6px">
@@ -1199,6 +1208,17 @@ Object.assign(window, {
   onOffsetChange, toggleItem, deleteItem, editItem, addReminder, switchTab,
   openAdminScreen, closeAdminScreen, addAllowedUser, toggleUserStatus, deleteAllowedUser,
 });
+
+// כותרת שנעלמת בגלילה למטה וחוזרת בגלילה למעלה (כמו שורת הכתובת בכרום)
+let _lastScrollY = window.scrollY;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  const dy = y - _lastScrollY;
+  if (Math.abs(dy) < 6) return; // מתעלמים מתזוזות זעירות
+  const hide = dy > 0 && y > 80;
+  document.querySelectorAll('header').forEach(h => h.classList.toggle('scroll-hidden', hide));
+  _lastScrollY = y;
+}, { passive: true });
 </script>
 </body>
 </html>
