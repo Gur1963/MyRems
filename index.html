@@ -9,12 +9,18 @@
 <meta name="theme-color" content="#c0392b">
 <style>
   * { box-sizing: border-box; }
+  /* שוליים בטוחים: באפליקציית האנדרואיד התוכן נפרס מתחת לשורת המצב ולפס הניווט */
+  :root {
+    --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+  #app-screen, #admin-screen { padding-bottom: var(--sab); }
   body {
     margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
     background: #f4f5f7; color: #222; direction: rtl;
   }
   #login-screen, #app-screen { min-height: 100vh; display: flex; flex-direction: column; }
-  #login-screen { align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+  #login-screen { align-items: center; justify-content: center; gap: 16px; padding: calc(24px + var(--sat)) 24px calc(24px + var(--sab)); text-align: center; }
   #login-screen .logo { font-size: 64px; }
   #login-screen h1 { margin: 0; font-size: 24px; }
   #login-screen p { color: #888; font-size: 14px; margin: 0; max-width: 300px; }
@@ -24,6 +30,7 @@
   }
   header {
     background: linear-gradient(135deg,#c0392b,#96281b); color: #fff; padding: 16px;
+    padding-top: calc(16px + var(--sat));
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
   }
   header .title { font-size: 18px; font-weight: 700; }
@@ -73,7 +80,7 @@
   }
   .tab-btn.active { background: #c0392b; color: #fff; }
   #archive-list .item-row { opacity: .8; }
-  #noaccess-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+  #noaccess-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(24px + var(--sat)) 24px calc(24px + var(--sab)); text-align: center; }
   #noaccess-screen .logo { font-size: 64px; }
   #noaccess-screen h1 { margin: 0; font-size: 24px; }
   #noaccess-screen p { color: #888; font-size: 14px; margin: 0; max-width: 300px; }
@@ -106,7 +113,7 @@
 <div id="app-screen" style="display:none">
   <header>
     <div>
-      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-26</span></div>
+      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-29</span></div>
       <div class="user" id="user-name"></div>
     </div>
     <div style="display:flex; gap:6px">
