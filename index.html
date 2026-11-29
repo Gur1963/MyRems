@@ -808,7 +808,7 @@ function computeNativeNotifications() {
 
 // אותו נוסח כמו ב-Web Push (sendPush ב-send-reminders.js)
 function nativeNotifContent(n) {
-  const dateLabel = new Date(n.date + 'T00:00:00').toLocaleDateString(t('dateLocale'), { day: 'numeric', month: 'long', year: 'numeric' });
+  const dateLabel = new Date(n.date + 'T00:00:00').toLocaleDateString(t('dateLocale'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   let body = `${dateLabel} ${t('notifAt')} ${n.item.time}`;
   if (n.item.location) body += ` · ${n.item.location}`;
   body += ` (${offsetLabel(n.offset)})`;
@@ -1091,7 +1091,7 @@ function renderItems() {
 }
 
 function renderRow(container, i, item) {
-  const dateLabel = item.date ? new Date(item.date + 'T00:00:00').toLocaleDateString(t('dateLocale'), {day:'numeric',month:'short',year:'numeric'}) : '';
+  const dateLabel = item.date ? new Date(item.date + 'T00:00:00').toLocaleDateString(t('dateLocale'), {weekday:'long',day:'numeric',month:'short',year:'numeric'}) : '';
   const timeLabel = item.time || '';
   const offsets = (item.reminderOffsets && item.reminderOffsets.length) ? item.reminderOffsets : [24];
   const offsetsText = offsets.map(offsetLabel).join(' · ');

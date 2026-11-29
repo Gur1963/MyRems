@@ -121,7 +121,7 @@ function buildNextOccurrence(item) {
 
 async function sendPush(subscription, item, offset, offsetText, lang = 'he') {
   const dateLabel = new Date(item.date + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-US' : 'he-IL', {
-    day: 'numeric', month: 'long', year: 'numeric',
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
   // שם התזכורת עצמו (item.text) הוא הדבר הכי חשוב שרוצים לראות - שמים אותו בכותרת
   // (מוצג גדול/מודגש) במקום קבור בתוך גוף ההודעה, כדי שיהיה ברור מיד על מה מדובר
