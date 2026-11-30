@@ -59,6 +59,7 @@
     flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #ddd; font-size: 14px; direction: rtl;
     font-family: inherit;
   }
+  .add-bar.editing { box-shadow: 0 0 0 2px #c0392b; }
   .add-btn { background: #c0392b; color: #fff; border: none; border-radius: 10px; width: 42px; flex-shrink: 0; font-size: 20px; cursor: pointer; }
   .offsets-row { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #666; padding: 6px 2px; }
   .offsets-row label { display: flex; align-items: center; gap: 3px; }
@@ -121,7 +122,7 @@
 <div id="app-screen" style="display:none">
   <header>
     <div>
-      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-29c</span></div>
+      <div class="title">🔔 MyRems <span style="font-size:11px; color:#999; font-weight:normal">v2026-11-30</span></div>
       <div class="user" id="user-name"></div>
     </div>
     <div style="display:flex; gap:6px">
@@ -151,7 +152,8 @@
                onkeydown="if(event.key==='Enter') document.getElementById('new-time').focus()">
         <input class="date-input" id="new-time" type="time"
                onkeydown="if(event.key==='Enter') addReminder()">
-        <button class="add-btn" onclick="addReminder()">+</button>
+        <button class="add-btn" id="add-btn" onclick="addReminder()">+</button>
+        <button class="add-btn" id="cancel-edit-btn" onclick="cancelEdit()" style="display:none;background:#999">✕</button>
       </div>
       <div class="offsets-row" id="offsets-row">
         <span id="offsets-label" style="width:100%;font-size:11px;color:#999"></span>
@@ -1133,51 +1135,46 @@ function toggleItem(i) {
 }
 
 function deleteItem(i) {
+  if (data.items[i] === editingItem) resetAddForm();
   data.items.splice(i, 1);
   save(); renderItems();
 }
 
+// עריכה בתוך טופס ההוספה (במקום שרשרת חלונות prompt() - שנחסמים בדפדפן/באפליקציית האנדרואיד)
+let editingItem = null;
+
 function editItem(i) {
   const item = data.items[i];
-  const text = prompt(t('promptText'), item.text);
-  if (text === null || !text.trim()) return;
-  const location = prompt(t('promptLocation'), item.location || '');
-  const date = prompt(t('promptDate'), item.date || '');
-  const time = prompt(t('promptTime'), item.time || '');
+  if (!item) return;
+  editingItem = item;
+  document.getElementById('new-text').value = item.text || '';
+  document.getElementById('new-location').value = item.location || '';
+  document.getElementById('new-date').value = item.date || '';
+  document.getElementById('new-time').value = item.time || '';
+  resetOffsetCheckboxes((item.reminderOffsets && item.reminderOffsets.length) ? item.reminderOffsets : [24]);
+  document.getElementById('new-repeat').value = item.repeat || 'none';
+  document.getElementById('add-btn').textContent = '✓';
+  document.getElementById('cancel-edit-btn').style.display = '';
+  document.querySelector('.add-bar').classList.add('editing');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('new-text').focus();
+}
 
-  const offsetLegend = OFFSET_HOURS.map((h, idx) => `${idx + 1}. ${offsetLabel(h)}`).join('\n');
-  const currentOffsets = (item.reminderOffsets && item.reminderOffsets.length) ? item.reminderOffsets : [24];
-  const currentNums = currentOffsets
-    .map(h => OFFSET_HOURS.findIndex(oh => Math.abs(oh - h) < 0.01) + 1)
-    .filter(n => n > 0).join(',');
-  const offsetsInput = prompt(`${t('promptOffsets')}\n${offsetLegend}`, currentNums || '3');
-  let reminderOffsets = currentOffsets;
-  if (offsetsInput !== null) {
-    const nums = offsetsInput.split(',').map(s => parseInt(s.trim(), 10)).filter(n => n >= 1 && n <= OFFSET_HOURS.length);
-    const uniqueNums = [...new Set(nums)].slice(0, 3);
-    if (uniqueNums.length) reminderOffsets = uniqueNums.map(n => OFFSET_HOURS[n - 1]);
-  }
+function resetAddForm() {
+  editingItem = null;
+  document.getElementById('new-text').value = '';
+  document.getElementById('new-location').value = '';
+  document.getElementById('new-date').value = '';
+  document.getElementById('new-time').value = '';
+  resetOffsetCheckboxes([24]);
+  document.getElementById('new-repeat').value = 'none';
+  document.getElementById('add-btn').textContent = '+';
+  document.getElementById('cancel-edit-btn').style.display = 'none';
+  document.querySelector('.add-bar').classList.remove('editing');
+}
 
-  const repeatLegend = REPEAT_VALUES.map((v, idx) => `${idx + 1}. ${repeatLabel(v)}`).join('\n');
-  const currentRepeat = item.repeat || 'none';
-  const currentRepeatNum = REPEAT_VALUES.indexOf(currentRepeat) + 1;
-  const repeatInput = prompt(`${t('promptRepeat')}\n${repeatLegend}`, String(currentRepeatNum || 1));
-  let repeat = currentRepeat;
-  if (repeatInput !== null) {
-    const n = parseInt(repeatInput.trim(), 10);
-    if (n >= 1 && n <= REPEAT_VALUES.length) repeat = REPEAT_VALUES[n - 1];
-  }
-
-  item.text = text.trim();
-  item.location = (location || '').trim();
-  item.date = date || item.date;
-  item.time = time || item.time;
-  item.reminderOffsets = reminderOffsets;
-  item.repeat = repeat;
-  item.notifiedOffsets = [];
-  item.done = false;
-  item.archivedAt = null;
-  save(); renderItems();
+function cancelEdit() {
+  resetAddForm();
 }
 
 function addReminder() {
@@ -1189,14 +1186,19 @@ function addReminder() {
   let reminderOffsets = getSelectedOffsets();
   if (!reminderOffsets.length) reminderOffsets = [24];
   const repeat = document.getElementById('new-repeat').value || 'none';
-  data.items.push({ text, location, date, time, done: false, reminderOffsets, notifiedOffsets: [], repeat });
+  const fields = { text, location, date, time, done: false, reminderOffsets, notifiedOffsets: [], repeat };
+
+  if (editingItem) {
+    // הנתונים עשויים להיטען מחדש מ-Firebase בזמן העריכה, אז מחפשים את הפריט גם לפי תוכן
+    let idx = data.items.indexOf(editingItem);
+    if (idx < 0) idx = data.items.findIndex(it => it.text === editingItem.text && it.date === editingItem.date && it.time === editingItem.time);
+    if (idx >= 0) Object.assign(data.items[idx], fields, { archivedAt: null });
+    else data.items.push(fields);
+  } else {
+    data.items.push(fields);
+  }
   save(); renderItems();
-  document.getElementById('new-text').value = '';
-  document.getElementById('new-location').value = '';
-  document.getElementById('new-date').value = '';
-  document.getElementById('new-time').value = '';
-  resetOffsetCheckboxes([24]);
-  document.getElementById('new-repeat').value = 'none';
+  resetAddForm();
   document.getElementById('new-text').focus();
 }
 
@@ -1204,7 +1206,7 @@ function addReminder() {
 // בתוך ה-HTML רצים בהיקף הגלובלי ולא יכולים לראות פונקציות ברמת המודול.
 Object.assign(window, {
   loginWithGoogle, logout, enablePush, toggleLanguage,
-  onOffsetChange, toggleItem, deleteItem, editItem, addReminder, switchTab,
+  onOffsetChange, toggleItem, deleteItem, editItem, cancelEdit, addReminder, switchTab,
   openAdminScreen, closeAdminScreen, addAllowedUser, toggleUserStatus, deleteAllowedUser,
 });
 </script>
